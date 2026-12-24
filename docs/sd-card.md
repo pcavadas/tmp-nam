@@ -13,6 +13,11 @@ Boot a Fender Tone Master Pro (firmware **1.8.58** or **1.8.85**) from an SD car
 > kit entirely **at your own risk**. Neither Tony LaMarca nor pcavadas
 > accept responsibility for any damage, data loss, or warranty impact
 > to your unit.
+>
+> **If the unit already has NAM captures**, also keep your own copies of the `.nam`
+> files, and don't restore a backup made while a card from TMP NAM 1.5.1 or earlier
+> was running: it holds a placeholder instead of each capture, and restoring it
+> overwrites them. See [Backup and restore](nam-player.md#backup-and-restore).
 
 ## What goes on the card
 

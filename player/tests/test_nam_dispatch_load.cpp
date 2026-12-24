@@ -35,7 +35,7 @@ void (*g_during_original)(void*) = nullptr;
 loadfile_result_t fake_original_loadfile(void* self, void* str_ref) {
   const auto& path = *static_cast<const std::string*>(str_ref);
   g_original_calls.fetch_add(1);
-  g_redirected_path = classify_and_redirect(path.c_str());
+  g_redirected_path = classify_and_redirect(path.c_str(), opens_for_writing("rb"));
   if (g_during_original) g_during_original(self);
   if (g_original_throws) throw OriginalLoadFailure{};
   return g_original_result;
@@ -230,6 +230,78 @@ void test_ordinary_compatibility_and_exceptions(
 
   clear_and_collect(&ordinary_throw_instance);
   clear_and_collect(&nam_throw_instance);
+}
+
+std::string file_bytes(const std::string& path) {
+  std::ifstream in(path, std::ios::binary);
+  assert(in);
+  return {std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
+}
+
+// What a hooked open of `path` for reading returns on this thread.
+std::string read_through_hook(const std::string& path) {
+  return file_bytes(classify_and_redirect(path.c_str(), opens_for_writing(std::ios::in | std::ios::binary)));
+}
+
+std::string g_capture_path;
+std::string g_capture_bytes;
+
+// Opens made while the stock loader runs on the calling thread.
+void check_opens_during_load(void*) {
+  const char* path = g_capture_path.c_str();
+  const std::string stub = file_bytes(g_stub_wav_path);
+  assert(stub != g_capture_bytes);
+  assert(read_through_hook(g_capture_path) == stub);
+  assert(classify_and_redirect(path, opens_for_writing("rb")) == g_stub_wav_path);
+  assert(classify_and_redirect(path, opens_for_writing(O_RDONLY)) == g_stub_wav_path);
+  for (const auto mode : {std::ios::out, std::ios::app, std::ios::out | std::ios::binary,
+                          std::ios::in | std::ios::out, std::ios::out | std::ios::trunc})
+    assert(classify_and_redirect(path, opens_for_writing(mode)) == path);
+  for (const char* mode : {"w", "wb", "a", "ab", "r+", "rb+"})
+    assert(classify_and_redirect(path, opens_for_writing(mode)) == path);
+  for (const int flags : {O_WRONLY, O_RDWR, O_WRONLY | O_CREAT | O_TRUNC, O_RDONLY | O_CREAT,
+                          O_RDONLY | O_TRUNC})
+    assert(classify_and_redirect(path, opens_for_writing(flags)) == path);
+  // A backup on another thread overlaps the load.
+  std::thread backup([] { assert(read_through_hook(g_capture_path) == g_capture_bytes); });
+  backup.join();
+}
+
+// The firmware's backup reads each capture and its file writer reopens a restored
+// one to fsync it, both outside loadFile: they must reach the real file.
+void test_only_the_loader_reads_the_placeholder(const std::string& capture) {
+  int instance = 0;
+  g_capture_path = capture;
+  g_capture_bytes = file_bytes(capture);
+  const char* path = g_capture_path.c_str();
+  const auto outside_the_loader = [&] {
+    assert(read_through_hook(capture) == g_capture_bytes);
+    assert(classify_and_redirect(path, opens_for_writing(O_RDONLY)) == path);
+    assert(classify_and_redirect(path, opens_for_writing("wb")) == path);
+  };
+  g_armed.store(true, std::memory_order_release);
+
+  outside_the_loader();
+  g_during_original = check_opens_during_load;
+  assert(invoke(&instance, capture, 1) == 1);
+  g_during_original = nullptr;
+  assert(g_redirected_path == g_stub_wav_path);
+  assert(bound_entry(&instance)->path == capture);
+  outside_the_loader();
+
+  bool caught = false;
+  try {
+    (void)invoke(&instance, capture, 1, true);
+  } catch (const OriginalLoadFailure&) {
+    caught = true;
+  }
+  g_original_throws = false;
+  assert(caught);
+  outside_the_loader();
+
+  assert(file_bytes(capture) == g_capture_bytes);
+  clear_and_collect(&instance);
+  assert(g_live_entries.load() == 0);
 }
 
 void test_recognized_nam_failures(const std::string& valid_nam,
@@ -704,6 +776,7 @@ int main(int argc, char** argv) {
   test_ordinary_compatibility_and_exceptions(valid_a.string());
   test_recognized_nam_failures(valid_a.string(), invalid.string());
   g_armed.store(true, std::memory_order_release);
+  test_only_the_loader_reads_the_placeholder(valid_a.string());
   test_delayed_first_load(valid_a.string());
   test_synchronous_ready_and_reader_grace(valid_a.string(), valid_b.string());
   test_rapid_abc_supersession(valid_a.string(), valid_b.string(),

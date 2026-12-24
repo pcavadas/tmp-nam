@@ -139,6 +139,29 @@ their eight IRQ threads to CPU3. AudioProc stays CPU1/FIFO49 and the IRQ
 threads FIFO98. A NAM recall is acknowledged in roughly 0.34–0.36 seconds,
 versus about 0.20 seconds for stock slots.
 
+## Backup and restore
+
+The firmware's IR loader reads WAV only, so for a `.nam.wav` the player hands it a
+unity-impulse WAV (`/data/.nam_dispatch_44100.wav`, 8,236 bytes) and loads the
+capture itself. Only the loader's own read gets that placeholder: every other read,
+and every write, reaches the real file. A Tone Master Pro backup therefore contains
+the captures, and a restore writes back the bytes the backup holds. The backup does
+not include `/data/nam` (`player.json`, SSH keys).
+
+> **Some backups hold the placeholder instead of your captures.** On a card built
+> with TMP NAM 1.5.1 or earlier, a backup made while the card is running stores the
+> placeholder for every capture. Restoring it, with any player or with stock
+> firmware, overwrites every capture of the same name on the unit. Its ordinary IRs
+> are intact. Make a new backup on a card built with a later version, and keep your
+> own copies of the `.nam` files: captures lost to such a restore must be added again.
+
+To check a unit after a restore, list captures that are the placeholder (no output
+means none):
+
+```sh
+find /data/userIRs -name '*.nam.wav' -size 8236c
+```
+
 ## Rebuild NAM and SSH from source
 
 [`BUILDING.md`](../BUILDING.md) covers rebuilding the dispatcher and the SSH

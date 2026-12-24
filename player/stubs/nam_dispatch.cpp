@@ -346,7 +346,7 @@ std::atomic<bool> g_profile{false};
 // TMP_NAM_PROFILE=2: per-entry signal levels and thread/CPU placement. Only
 // read inside the profiling branch, so the non-profiling callback is unchanged.
 std::atomic<bool> g_diag{false};
-thread_local int t_in_classify = 0;
+// Set on the calling thread only while the stock IRProcessor::loadFile runs.
 thread_local bool t_in_loadfile = false;
 thread_local bool t_loadfile_redirected_nam = false;
 
@@ -368,12 +368,8 @@ bool is_nam_path(const char* p) {
 }
 
 std::shared_ptr<NamEntry> prepare_instance(const std::string& path) {
-  // Model I/O re-enters the preload's open interposers. Keep the real model
-  // path out of the placeholder redirect while preparing on the loader worker.
-  struct ClassifyScope {
-    ClassifyScope() { ++t_in_classify; }
-    ~ClassifyScope() { --t_in_classify; }
-  } scope;
+  // Model I/O re-enters the preload's open interposers. It runs on the loader
+  // worker, outside the stock loadFile, so it opens the real model.
 #ifdef TMP_NAM_DISPATCH_TEST
   if (g_prepare_gate) g_prepare_gate();
 #endif
@@ -393,8 +389,24 @@ std::shared_ptr<NamEntry> prepare_instance(const std::string& path) {
 
 bool ensure_process_trampoline();
 
-const char* classify_and_redirect(const char* path) {
-  if (!g_armed.load(std::memory_order_acquire) || t_in_classify) return path;
+// Whether an open could change the file, for each hooked open's mode argument.
+bool opens_for_writing(std::ios_base::openmode mode) {
+  return (mode & (std::ios_base::out | std::ios_base::app | std::ios_base::trunc)) != 0;
+}
+bool opens_for_writing(const char* mode) {
+  return mode && std::strpbrk(mode, "wa+") != nullptr;
+}
+bool opens_for_writing(int flags) {
+  return (flags & O_ACCMODE) != O_RDONLY || (flags & (O_CREAT | O_TRUNC)) != 0;
+}
+
+// The path to open instead of `path`: the placeholder for the stock loader's own
+// read of a capture, `path` itself for everything else. The firmware also opens
+// captures to back them up and to fsync them after a write or a restore; those
+// opens must reach the real file, or a backup holds placeholders and restoring it
+// destroys the captures.
+const char* classify_and_redirect(const char* path, bool writing) {
+  if (!t_in_loadfile || writing || !g_armed.load(std::memory_order_acquire)) return path;
   // Only the explicit .nam.wav transport is intercepted. JSON parsing, hashes,
   // weights and metadata inspection happen in loadFile, not in file-open.
   // A normal .wav always goes to Fender, independent of previous NAM loads.
@@ -404,7 +416,7 @@ const char* classify_and_redirect(const char* path) {
     logf("NAM dispatch DISABLED: process hook unavailable; original file is not redirected");
     return path;
   }
-  if (t_in_loadfile) t_loadfile_redirected_nam = true;
+  t_loadfile_redirected_nam = true;
   return g_stub_wav_path;
 }
 
@@ -492,13 +504,13 @@ extern "C" void* _ZNSt13basic_filebufIcSt11char_traitsIcEE4openEPKcSt13_Ios_Open
   static const auto real_filebuf_open = reinterpret_cast<filebuf_open_t>(dlsym(
       RTLD_NEXT, "_ZNSt13basic_filebufIcSt11char_traitsIcEE4openEPKcSt13_Ios_Openmode"));
   if (!real_filebuf_open) { errno = ENOSYS; return nullptr; }
-  return real_filebuf_open(self, classify_and_redirect(path), mode);
+  return real_filebuf_open(self, classify_and_redirect(path, opens_for_writing(mode)), mode);
 }
 
 // ---------------------------------------------------------------------------
 // C-API open hooks (fopen / fopen64 / open / open64)
 // The WAV reader path may use any of these. .nam.wav files get redirected
-// to the stub WAV during the single stock load call.
+// to the stub WAV during the single stock load call, and only for reading.
 // ---------------------------------------------------------------------------
 
 using fopen_t = FILE* (*)(const char*, const char*);
@@ -507,7 +519,7 @@ using open_t = int (*)(const char*, int, ...);
 extern "C" FILE* fopen(const char* path, const char* mode) {
   static const auto real_fopen = reinterpret_cast<fopen_t>(dlsym(RTLD_NEXT, "fopen"));
   if (!real_fopen) { errno = ENOSYS; return nullptr; }
-  return real_fopen(classify_and_redirect(path), mode);
+  return real_fopen(classify_and_redirect(path, opens_for_writing(mode)), mode);
 }
 
 extern "C" FILE* fopen64(const char* path, const char* mode) {
@@ -516,7 +528,7 @@ extern "C" FILE* fopen64(const char* path, const char* mode) {
     return fn ? fn : reinterpret_cast<fopen_t>(dlsym(RTLD_NEXT, "fopen"));
   }();
   if (!real_fopen64) { errno = ENOSYS; return nullptr; }
-  return real_fopen64(classify_and_redirect(path), mode);
+  return real_fopen64(classify_and_redirect(path, opens_for_writing(mode)), mode);
 }
 
 extern "C" int open(const char* path, int flags, ...) {
@@ -529,7 +541,7 @@ extern "C" int open(const char* path, int flags, ...) {
     m = (mode_t)va_arg(ap, int);
     va_end(ap);
   }
-  return real_open(classify_and_redirect(path), flags, m);
+  return real_open(classify_and_redirect(path, opens_for_writing(flags)), flags, m);
 }
 
 extern "C" int open64(const char* path, int flags, ...) {
@@ -545,7 +557,7 @@ extern "C" int open64(const char* path, int flags, ...) {
     m = (mode_t)va_arg(ap, int);
     va_end(ap);
   }
-  return real_open64(classify_and_redirect(path), flags, m);
+  return real_open64(classify_and_redirect(path, opens_for_writing(flags)), flags, m);
 }
 #endif
 
