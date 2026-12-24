@@ -191,8 +191,8 @@ inventory ownership and mode are preserved and checked after ext4 creation.
 Card-writing and restoration instructions are in
 [the SD console guide](device/usb-console.md).
 
-The checked-in dispatcher (1,971,296 bytes, SHA-256
-`efcc31677743a42fcda1b9732b7c4abfb31f0937178a89f285b61e49885a76e1`) is built
+The checked-in dispatcher (1,971,312 bytes, SHA-256
+`ebddd526f228601b14ca710c46fe0eb022ea3645f2a9dd2c37b39465be9eeba8`) is built
 from the revisions pinned in `player/stubs/vendor/VERSION`, for ARMv8-A tuned
 for Cortex-A57, C++17, no fast-math. `NAM_FEATURES` (`player/nam_build_common.sh`)
 and the Core patch add:
@@ -231,7 +231,7 @@ with the trainer architectures and seeded random weights
 1. Boot with a non-NAM preset and wait for `NAM dispatch ARMED` in
    `/tmp/nam_dispatch.log`.
 2. Verify `/usr/local/lib/nam_dispatch.so` is
-   `efcc31677743a42fcda1b9732b7c4abfb31f0937178a89f285b61e49885a76e1`.
+   `ebddd526f228601b14ca710c46fe0eb022ea3645f2a9dd2c37b39465be9eeba8`.
 3. Add a capture from the app and load it through the normal User IR
    picker. If it needs a smaller A2 size, set it in `player.json` before
    loading it.
