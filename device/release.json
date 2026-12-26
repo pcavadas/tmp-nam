@@ -58,8 +58,8 @@
     "nam_dispatch": {
       "source": "bin/nam_dispatch.so",
       "target": "usr/local/lib/nam_dispatch.so",
-      "bytes": 1971296,
-      "sha256": "a0493c204639fa9fe87e620745323a1990b52595caa34ec15d64bde55117508b"
+      "bytes": 1971312,
+      "sha256": "ebddd526f228601b14ca710c46fe0eb022ea3645f2a9dd2c37b39465be9eeba8"
     },
     "registry_helper": {
       "source": "helpers/register_nam_ir.py",
@@ -193,7 +193,7 @@
     "player/nam_registry.h": "43358bc872ecc06034fc245ac956fbe9162e915c943c2f63c1c5d300c0254c8c",
     "player/nam_sha256.h": "028c31ff92dd56a5813be0727a344e009fa9c3c5b2e6ded9e77ffc4e3c3473d9",
     "player/patches/model.cpp.patch": "ada70ac1380c367babe5e973528b4de776433b8899b40e4d14d8a7e09125347d",
-    "player/stubs/nam_dispatch.cpp": "b32c3b4a1261a43db58aa281f8ca04b2af7ba110d2a9744525687b7326f8fc6a",
+    "player/stubs/nam_dispatch.cpp": "a0ab040fb09f64cddba2d1fc0274afbeae8e0350fd0ab9c2c29a680cbd5b0e92",
     "player/stubs/nam_dispatch.map": "5840a16197f6f8f1159aac06c895d050da9272fe29932a074fca277ba1296429",
     "player/stubs/nam_dispatch_trampoline.c": "d3af2e2bbe2c321c243718914823e6fbdde9061c6c9b6c1aefdf6ff6332c14ab",
     "player/stubs/nam_dispatch_trampoline.h": "2e752f2ab623de4b2aaa4d1f797382698c31c669ff9dd4bfc8caa37733c65335",
@@ -203,7 +203,7 @@
     "player/toolchains/messense-v1.1.0.json": "60a97f7f1e76a30fcd6e1c2aca66e4cb40194b78afdc7546f49e2e6ca77d7866"
   },
   "build": {
-    "git_revision": "810dbea25f1a7068bc21ff5c78151d02cc33f8f8",
+    "git_revision": "d1de5f16c2c6a7a551a5534ca1d76a3df37d6162",
     "nam_build_pass": "perf",
     "source_sha256": {
       "player/bootstrap_nam_deps.sh": "0b066055b3382ddf6736400c2c0af04835741ee43ae2a65775a971a482e0074a",
@@ -225,7 +225,7 @@
       "player/nam_registry.h": "43358bc872ecc06034fc245ac956fbe9162e915c943c2f63c1c5d300c0254c8c",
       "player/nam_sha256.h": "028c31ff92dd56a5813be0727a344e009fa9c3c5b2e6ded9e77ffc4e3c3473d9",
       "player/patches/model.cpp.patch": "ada70ac1380c367babe5e973528b4de776433b8899b40e4d14d8a7e09125347d",
-      "player/stubs/nam_dispatch.cpp": "b32c3b4a1261a43db58aa281f8ca04b2af7ba110d2a9744525687b7326f8fc6a",
+      "player/stubs/nam_dispatch.cpp": "a0ab040fb09f64cddba2d1fc0274afbeae8e0350fd0ab9c2c29a680cbd5b0e92",
       "player/stubs/nam_dispatch.map": "5840a16197f6f8f1159aac06c895d050da9272fe29932a074fca277ba1296429",
       "player/stubs/nam_dispatch_trampoline.c": "d3af2e2bbe2c321c243718914823e6fbdde9061c6c9b6c1aefdf6ff6332c14ab",
       "player/stubs/nam_dispatch_trampoline.h": "2e752f2ab623de4b2aaa4d1f797382698c31c669ff9dd4bfc8caa37733c65335",
@@ -247,7 +247,7 @@
     },
     "ssh": {
       "schema": 1,
-      "created_utc": "2026-11-20T17:55:17.940274+00:00",
+      "created_utc": "2026-12-24T16:41:19.295192+00:00",
       "source": {
         "url": "https://dropbear.nl/mirror/releases/dropbear-2024.86.tar.bz2",
         "sha256": "e78936dffc395f2e0db099321d6be659190966b99712b55c530dd0a1822e0a5e",
@@ -284,7 +284,7 @@
         "tool": "aarch64-unknown-linux-gnu-strip",
         "sha256": "403f95d1e287b703b1d594d3a2dcdbdcf3b15ee135f6eb32f33f593683daf283"
       },
-      "build_directory": "run-bjovcvpg",
+      "build_directory": "run-qzc7auz3",
       "outputs": {
         "dropbear": {
           "class": "ELF64",

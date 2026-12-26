@@ -316,7 +316,7 @@ fn handle_line(app: &tauri::AppHandle, raw: &str, current: &mut Option<usize>) -
             line: label.clone(),
             percent: Some(overall(&label, done, total)),
             stage: *current,
-            fraction: (total > 0).then(|| done as f64 / total as f64),
+            fraction: (total > 0).then_some(done as f64 / total as f64),
             label: Some(label),
         },
     );
