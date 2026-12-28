@@ -146,7 +146,7 @@ jobs:
       # Same action and bundle targets (tauri.conf.json "all") as release.yml, minus the
       # release upload. Ad-hoc signed ("-", Tauri's
       # macOS signing guide) so Apple Silicon doesn't report the artifact as damaged.
-      - uses: tauri-apps/tauri-action@1deb371b0cd8bd54025b384f1cd735e725c4060f # action-v1.0.0
+      - uses: tauri-apps/tauri-action@2bdb93444bec41549fade7826d20ae1631b599eb # action-v1.0.1
         env:
           APPLE_SIGNING_IDENTITY: ${{ runner.os == 'macOS' && '-' || '' }}
         with:
